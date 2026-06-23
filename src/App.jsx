@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./index.css";
 
 const LEVELS = [
@@ -38,15 +38,96 @@ const PUNTOS_ALTA_TARJETA = 50;
 
 const REWARDS_URL = "https://www.macro.com.ar/cadapasocuenta";
 
+const SAVINGS_BENEFITS = [
+  {
+    id: "gastronomia",
+    name: "Gastronomía 🍽️",
+    levels: {
+      1: { calculable: true, percent: 0.3, cap: 30000 },
+      2: { calculable: true, percent: 0.3, cap: 60000 },
+      3: { calculable: true, percent: 0.3, cap: 120000 },
+    },
+  },
+  {
+    id: "supermercados",
+    name: "Supermercados 🛒",
+    levels: {
+      1: { calculable: false, percent: 0, cap: 0 },
+      2: { calculable: true, percent: 0.3, cap: 40000 },
+      3: { calculable: true, percent: 0.3, cap: 80000 },
+    },
+  },
+  {
+    id: "combustible",
+    name: "Combustible YPF ⛽️",
+    levels: {
+      1: { calculable: true, percent: 0.3, cap: 20000 },
+      2: { calculable: true, percent: 0.3, cap: 30000 },
+      3: { calculable: true, percent: 0.3, cap: 60000 },
+    },
+  },
+  {
+    id: "indumentaria",
+    name: "Indumentaria 🛍️",
+    levels: {
+      1: { calculable: false, percent: 0, cap: 0 },
+      2: { calculable: false, percent: 0, cap: 0 },
+      3: { calculable: true, percent: 0.3, cap: null },
+    },
+  },
+  {
+    id: "turismo",
+    name: "Turismo 🌎",
+    levels: {
+      1: { calculable: false, percent: 0, cap: 0 },
+      2: { calculable: false, percent: 0, cap: 0 },
+      3: { calculable: true, percent: 0.3, cap: 300000 },
+    },
+  },
+  {
+    id: "tienda-macro",
+    name: "Tienda Macro 💻",
+    levels: {
+      1: { calculable: false, percent: 0, cap: 0 },
+      2: { calculable: true, percent: 0.3, cap: 50000 },
+      3: { calculable: true, percent: 0.3, cap: 100000 },
+    },
+  },
+  {
+    id: "cine",
+    name: "Cine 🍿",
+    levels: {
+      1: { calculable: false, percent: 0, cap: 0 },
+      2: { calculable: false, percent: 0, cap: 0 },
+      3: { calculable: true, percent: 0.3, cap: null },
+    },
+  },
+  {
+    id: "gastronomia-espectaculos",
+    name: "Gastronomía y merchandising en espectáculos 🎭",
+    levels: {
+      1: { calculable: true, percent: 0.3, cap: 30000 },
+      2: { calculable: true, percent: 0.3, cap: 60000 },
+      3: { calculable: true, percent: 0.3, cap: 120000 },
+    },
+  },
+];
+
+const roundMoney = (value) => {
+  return Math.round(Math.max(0, Number(value) || 0));
+};
+
 const formatNumber = (value) =>
-  new Intl.NumberFormat("es-AR").format(Math.max(0, Number(value) || 0));
+  new Intl.NumberFormat("es-AR", {
+    maximumFractionDigits: 0,
+  }).format(roundMoney(value));
 
 const formatMoney = (value) =>
   new Intl.NumberFormat("es-AR", {
     style: "currency",
     currency: "ARS",
     maximumFractionDigits: 0,
-  }).format(Math.max(0, Number(value) || 0));
+  }).format(roundMoney(value));
 
 const formatInputAmount = (value) => {
   const cleanValue = String(value || "").replace(/\D/g, "");
@@ -86,7 +167,91 @@ const normalizeBusinessDays = (value) => {
   return String(Math.min(Number(cleanValue), DIAS_HABILES_CAP));
 };
 
+const getSavingValue = (benefit, levelId, item) => {
+  const levelConfig = benefit.levels[levelId];
+  const consumption = parseAmount(item?.consumption || "");
+
+  if (!levelConfig?.calculable) {
+    return {
+      benefitId: benefit.id,
+      benefitName: benefit.name,
+      consumption,
+      finalSaving: 0,
+      eligible: false,
+      cap: levelConfig?.cap,
+      percent: levelConfig?.percent || 0,
+    };
+  }
+
+  const grossSaving = consumption * levelConfig.percent;
+  const cappedSaving =
+    levelConfig.cap === null ? grossSaving : Math.min(grossSaving, levelConfig.cap);
+
+  const finalSaving = roundMoney(cappedSaving);
+
+  return {
+    benefitId: benefit.id,
+    benefitName: benefit.name,
+    consumption,
+    finalSaving,
+    eligible: true,
+    cap: levelConfig.cap,
+    percent: levelConfig.percent,
+  };
+};
+
+function AnimatedMoney({ value }) {
+  const normalizedValue = roundMoney(value);
+  const [displayValue, setDisplayValue] = useState(normalizedValue);
+  const previousValue = useRef(normalizedValue);
+
+  useEffect(() => {
+    const startValue = roundMoney(previousValue.current);
+    const endValue = roundMoney(value);
+
+    if (startValue === endValue) {
+      setDisplayValue(endValue);
+      return;
+    }
+
+    let animationFrame;
+    const duration = 850;
+    const startTime = performance.now();
+
+    const easeOutCubic = (progress) => 1 - Math.pow(1 - progress, 3);
+
+    const animate = (currentTime) => {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easedProgress = easeOutCubic(progress);
+      const currentValue = startValue + (endValue - startValue) * easedProgress;
+
+      setDisplayValue(roundMoney(currentValue));
+
+      if (progress < 1) {
+        animationFrame = requestAnimationFrame(animate);
+      } else {
+        previousValue.current = endValue;
+        setDisplayValue(endValue);
+      }
+    };
+
+    animationFrame = requestAnimationFrame(animate);
+
+    return () => cancelAnimationFrame(animationFrame);
+  }, [value]);
+
+  return (
+    <strong className={`casino-money ${normalizedValue > 0 ? "is-winning" : ""}`}>
+      <span className="casino-symbol">$</span>
+      <span className="casino-value">{formatNumber(displayValue)}</span>
+    </strong>
+  );
+}
+
 function App() {
+  const [activeTab, setActiveTab] = useState("niveles");
+
   const [mantener, setMantener] = useState({
     clienteSelecta: true,
     sueldo: false,
@@ -104,6 +269,14 @@ function App() {
   const [ahorroPesificado, setAhorroPesificado] = useState("");
   const [diasHabilesAhorro, setDiasHabilesAhorro] = useState("");
   const [consumoMensual, setConsumoMensual] = useState("");
+
+  const [savingsLevelMode, setSavingsLevelMode] = useState("calculado");
+  const [selectedSavings, setSelectedSavings] = useState({
+    gastronomia: {
+      enabled: true,
+      consumption: "",
+    },
+  });
 
   const ahorroNumber = parseAmount(ahorroPesificado);
   const diasHabilesNumber = clampBusinessDays(diasHabilesAhorro);
@@ -156,6 +329,11 @@ function App() {
     return LEVELS[0];
   }, [totalPuntos]);
 
+  const simulatedSavingsLevel = useMemo(() => {
+    if (savingsLevelMode === "calculado") return nivelActual;
+    return LEVELS.find((level) => level.id === Number(savingsLevelMode)) || nivelActual;
+  }, [savingsLevelMode, nivelActual]);
+
   const proximoNivel = useMemo(() => {
     if (totalPuntos < 300) return LEVELS[1];
     if (totalPuntos < 900) return LEVELS[2];
@@ -168,6 +346,82 @@ function App() {
   const ahorroCompletado =
     puntosAhorroDiarios >= AHORRO_DAILY_CAP &&
     diasHabilesNumber >= DIAS_HABILES_CAP;
+
+  const availableSavingsBenefits = useMemo(() => {
+    return SAVINGS_BENEFITS.filter(
+      (benefit) => benefit.levels[simulatedSavingsLevel.id]?.calculable
+    );
+  }, [simulatedSavingsLevel.id]);
+
+  const selectedCalculations = useMemo(() => {
+    return availableSavingsBenefits
+      .filter((benefit) => selectedSavings[benefit.id]?.enabled)
+      .map((benefit) =>
+        getSavingValue(
+          benefit,
+          simulatedSavingsLevel.id,
+          selectedSavings[benefit.id]
+        )
+      );
+  }, [availableSavingsBenefits, simulatedSavingsLevel.id, selectedSavings]);
+
+  const totalEstimatedSaving = useMemo(() => {
+    return selectedCalculations.reduce(
+      (acc, calculation) => acc + roundMoney(calculation.finalSaving),
+      0
+    );
+  }, [selectedCalculations]);
+
+  const totalEstimatedConsumption = useMemo(() => {
+    return selectedCalculations.reduce(
+      (acc, calculation) => acc + roundMoney(calculation.consumption),
+      0
+    );
+  }, [selectedCalculations]);
+
+  const updateSavingItem = (benefit, value) => {
+    setSelectedSavings((prev) => {
+      const currentItem = prev[benefit.id] || {
+        enabled: false,
+        consumption: "",
+      };
+
+      return {
+        ...prev,
+        [benefit.id]: {
+          ...currentItem,
+          consumption: value,
+        },
+      };
+    });
+  };
+
+  const toggleSavingBenefit = (benefit) => {
+    setSelectedSavings((prev) => {
+      const currentItem = prev[benefit.id] || {
+        enabled: false,
+        consumption: "",
+      };
+
+      return {
+        ...prev,
+        [benefit.id]: {
+          ...currentItem,
+          enabled: !currentItem.enabled,
+        },
+      };
+    });
+  };
+
+  const resetSavingsCalculator = () => {
+    setSavingsLevelMode("calculado");
+    setSelectedSavings({
+      gastronomia: {
+        enabled: true,
+        consumption: "",
+      },
+    });
+  };
 
   const sumarTarjeta = () => {
     setSolicitar({
@@ -429,6 +683,7 @@ function App() {
     setAhorroPesificado("");
     setDiasHabilesAhorro("");
     setConsumoMensual("");
+    resetSavingsCalculator();
   };
 
   return (
@@ -438,8 +693,8 @@ function App() {
           <span className="eyebrow">Banco Macro · Sistema de Niveles</span>
           <h1>Calculadora Niveles y Recompensas</h1>
           <p>
-            Simulá el avance del cliente y detectá la acción sugerida para
-            ayudarlo a subir de nivel.
+            Simulá el avance del cliente, detectá la acción sugerida y
+            visualizá sus ahorros potenciales según el nivel alcanzado.
           </p>
         </div>
 
@@ -525,350 +780,480 @@ function App() {
         </div>
       </section>
 
-      <section className="main-grid">
-        <section className="calculator-panel compact-panel">
-          <div className="panel-header">
-            <div>
-              <h2>Tablero de metas</h2>
-              <p>
-                Cargá la situación actual del cliente y calculá puntos por
-                tenencia y uso.
-              </p>
+      <section className="tabs-card">
+        <button
+          type="button"
+          className={activeTab === "niveles" ? "active" : ""}
+          onClick={() => setActiveTab("niveles")}
+        >
+          Sumar puntos
+        </button>
+
+        <button
+          type="button"
+          className={activeTab === "ahorros" ? "active" : ""}
+          onClick={() => setActiveTab("ahorros")}
+        >
+          Calcular ahorros
+        </button>
+      </section>
+
+      {activeTab === "niveles" && (
+        <section className="main-grid">
+          <section className="calculator-panel compact-panel">
+            <div className="panel-header">
+              <div>
+                <h2>Tablero de metas</h2>
+                <p>
+                  Cargá la situación actual del cliente y calculá puntos por
+                  tenencia y uso.
+                </p>
+              </div>
+
+              <button onClick={resetCalculator} className="secondary-button">
+                Reiniciar
+              </button>
             </div>
 
-            <button onClick={resetCalculator} className="secondary-button">
-              Reiniciar
-            </button>
-          </div>
+            <div className="macro-section">
+              <div className="section-family">Tenencia</div>
 
-          <div className="macro-section">
-            <div className="section-family">Tenencia</div>
-
-            <div className="goal-card compact-goal">
-              <div className="goal-header">
-                <div>
-                  <h3>Mantener tus productos</h3>
+              <div className="goal-card compact-goal">
+                <div className="goal-header">
+                  <div>
+                    <h3>Mantener tus productos</h3>
+                  </div>
+                  <strong>Tope {MANTENER_CAP} pts</strong>
                 </div>
-                <strong>Tope {MANTENER_CAP} pts</strong>
-              </div>
 
-              <label className="check-row compact-row">
-                <input
-                  type="checkbox"
-                  checked={mantener.clienteSelecta}
-                  onChange={(e) =>
-                    setMantener({
-                      ...mantener,
-                      clienteSelecta: e.target.checked,
-                    })
-                  }
-                />
-                <span>Cliente Macro Selecta</span>
-                <strong>25 pts</strong>
-              </label>
-
-              <label className="check-row compact-row">
-                <input
-                  type="checkbox"
-                  checked={mantener.sueldo}
-                  onChange={(e) =>
-                    setMantener({ ...mantener, sueldo: e.target.checked })
-                  }
-                />
-                <span>Acreditación de Sueldo/Haberes</span>
-                <strong>100 pts</strong>
-              </label>
-
-              <div className="input-grid compact-input-grid">
-                <label>
-                  Préstamos
+                <label className="check-row compact-row">
                   <input
-                    type="text"
-                    inputMode="numeric"
-                    value={mantener.prestamos}
+                    type="checkbox"
+                    checked={mantener.clienteSelecta}
                     onChange={(e) =>
                       setMantener({
                         ...mantener,
-                        prestamos: normalizeProductCount(e.target.value),
+                        clienteSelecta: e.target.checked,
                       })
                     }
                   />
-                  <small>25 pts c/u · Tope 5</small>
+                  <span>Cliente Macro Selecta</span>
+                  <strong>25 pts</strong>
                 </label>
 
-                <label>
-                  Débitos automáticos
+                <label className="check-row compact-row">
                   <input
-                    type="text"
-                    inputMode="numeric"
-                    value={mantener.debitos}
+                    type="checkbox"
+                    checked={mantener.sueldo}
                     onChange={(e) =>
-                      setMantener({
-                        ...mantener,
-                        debitos: normalizeProductCount(e.target.value),
-                      })
+                      setMantener({ ...mantener, sueldo: e.target.checked })
                     }
                   />
-                  <small>25 pts c/u · Tope 5</small>
+                  <span>Acreditación de Sueldo/Haberes</span>
+                  <strong>100 pts</strong>
                 </label>
 
-                <label>
-                  Seguros
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={mantener.seguros}
-                    onChange={(e) =>
-                      setMantener({
-                        ...mantener,
-                        seguros: normalizeProductCount(e.target.value),
-                      })
-                    }
-                  />
-                  <small>25 pts c/u · Tope 5</small>
-                </label>
-              </div>
-            </div>
+                <div className="input-grid compact-input-grid">
+                  <label>
+                    Préstamos
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={mantener.prestamos}
+                      onChange={(e) =>
+                        setMantener({
+                          ...mantener,
+                          prestamos: normalizeProductCount(e.target.value),
+                        })
+                      }
+                    />
+                    <small>25 pts c/u · Tope 5</small>
+                  </label>
 
-            <div className="goal-card compact-goal">
-              <div className="goal-header">
-                <div>
-                  <h3>Solicitar productos</h3>
+                  <label>
+                    Débitos automáticos
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={mantener.debitos}
+                      onChange={(e) =>
+                        setMantener({
+                          ...mantener,
+                          debitos: normalizeProductCount(e.target.value),
+                        })
+                      }
+                    />
+                    <small>25 pts c/u · Tope 5</small>
+                  </label>
+
+                  <label>
+                    Seguros
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={mantener.seguros}
+                      onChange={(e) =>
+                        setMantener({
+                          ...mantener,
+                          seguros: normalizeProductCount(e.target.value),
+                        })
+                      }
+                    />
+                    <small>25 pts c/u · Tope 5</small>
+                  </label>
                 </div>
-                <strong>Altas del mes</strong>
               </div>
 
-              <label className="check-row compact-row">
-                <input
-                  type="checkbox"
-                  checked={solicitar.altaSueldo}
-                  onChange={(e) =>
-                    setSolicitar({
-                      ...solicitar,
-                      altaSueldo: e.target.checked,
-                    })
-                  }
-                />
-                <span>Alta de acreditación de Sueldo/Haberes</span>
-                <strong>200 pts</strong>
-              </label>
+              <div className="goal-card compact-goal">
+                <div className="goal-header">
+                  <div>
+                    <h3>Solicitar productos</h3>
+                  </div>
+                  <strong>Altas del mes</strong>
+                </div>
 
-              <div className="check-row compact-row">
-                <input
-                  type="checkbox"
-                  checked={altaTarjetaCantidad > 0}
-                  onChange={(e) =>
-                    setSolicitar({
-                      ...solicitar,
-                      altaTarjetaCantidad: e.target.checked ? 1 : 0,
-                    })
-                  }
-                />
-
-                <span>Alta de Tarjeta de Crédito titular y/o adicional</span>
-
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    marginLeft: "auto",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={restarTarjeta}
-                    style={{
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "999px",
-                      border: "1px solid #d8deea",
-                      background: "#ffffff",
-                      color: "#102b66",
-                      fontWeight: 800,
-                      cursor: "pointer",
-                    }}
-                  >
-                    -
-                  </button>
-
+                <label className="check-row compact-row">
                   <input
-                    type="text"
-                    inputMode="numeric"
-                    value={altaTarjetaCantidad}
+                    type="checkbox"
+                    checked={solicitar.altaSueldo}
                     onChange={(e) =>
                       setSolicitar({
                         ...solicitar,
-                        altaTarjetaCantidad: normalizeUnlimitedCount(
-                          e.target.value
-                        ),
+                        altaSueldo: e.target.checked,
                       })
                     }
-                    style={{
-                      width: "44px",
-                      height: "28px",
-                      borderRadius: "10px",
-                      border: "1px solid #d8deea",
-                      textAlign: "center",
-                      fontWeight: 800,
-                      color: "#102b66",
-                    }}
                   />
-
-                  <button
-                    type="button"
-                    onClick={sumarTarjeta}
-                    style={{
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "999px",
-                      border: "1px solid #102b66",
-                      background: "#102b66",
-                      color: "#ffffff",
-                      fontWeight: 800,
-                      cursor: "pointer",
-                    }}
-                  >
-                    +
-                  </button>
-
-                  <strong style={{ minWidth: "72px", textAlign: "right" }}>
-                    {formatNumber(altaTarjetaCantidad * PUNTOS_ALTA_TARJETA)} pts
-                  </strong>
-                </div>
-              </div>
-
-              <label className="check-row compact-row">
-                <input
-                  type="checkbox"
-                  checked={solicitar.seguroHogar}
-                  onChange={(e) =>
-                    setSolicitar({
-                      ...solicitar,
-                      seguroHogar: e.target.checked,
-                    })
-                  }
-                />
-                <span>Seguro Hogar</span>
-                <strong>100 pts</strong>
-              </label>
-            </div>
-          </div>
-
-          <div className="macro-section">
-            <div className="section-family">Uso</div>
-
-            <div className="usage-grid">
-              <div className="goal-card compact-goal">
-                <div className="goal-header">
-                  <div>
-                    <h3>Ahorrar e invertir</h3>
-                  </div>
-                  <strong>Tope 80 pts diarios</strong>
-                </div>
-
-                <p className="goal-copy">
-                  Saldo vista, plazo fijo y FCI. Cargar monto total pesificado.
-                </p>
-
-                <label className="money-input">
-                  Volumen diario
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={ahorroPesificado}
-                    onChange={(e) =>
-                      setAhorroPesificado(formatInputAmount(e.target.value))
-                    }
-                    placeholder="Ej: 8.000.000"
-                  />
-                  <small>Cada $100.000 = 1 punto · Tope 80 pts diarios</small>
+                  <span>Alta de acreditación de Sueldo/Haberes</span>
+                  <strong>200 pts</strong>
                 </label>
 
-                <label className="money-input">
-                  Días hábiles del mes
+                <div className="check-row compact-row">
                   <input
-                    type="text"
-                    inputMode="numeric"
-                    value={diasHabilesAhorro}
+                    type="checkbox"
+                    checked={altaTarjetaCantidad > 0}
                     onChange={(e) =>
-                      setDiasHabilesAhorro(
-                        normalizeBusinessDays(e.target.value)
-                      )
+                      setSolicitar({
+                        ...solicitar,
+                        altaTarjetaCantidad: e.target.checked ? 1 : 0,
+                      })
                     }
-                    placeholder="Ej: 5"
                   />
-                  <small>Tope 25 días hábiles</small>
-                </label>
-              </div>
 
-              <div className="goal-card compact-goal">
-                <div className="goal-header">
-                  <div>
-                    <h3>Comprar y pagar</h3>
+                  <span>Alta de Tarjeta de Crédito titular y/o adicional</span>
+
+                  <div className="counter-control">
+                    <button type="button" onClick={restarTarjeta}>
+                      -
+                    </button>
+
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={altaTarjetaCantidad}
+                      onChange={(e) =>
+                        setSolicitar({
+                          ...solicitar,
+                          altaTarjetaCantidad: normalizeUnlimitedCount(
+                            e.target.value
+                          ),
+                        })
+                      }
+                    />
+
+                    <button type="button" onClick={sumarTarjeta}>
+                      +
+                    </button>
+
+                    <strong>
+                      {formatNumber(
+                        altaTarjetaCantidad * PUNTOS_ALTA_TARJETA
+                      )}{" "}
+                      pts
+                    </strong>
                   </div>
-                  <strong>Sin tope</strong>
                 </div>
 
-                <p className="goal-copy">
-                  TC, TD, PCT, débitos, servicios y recargas.
-                </p>
-
-                <label className="money-input">
-                  Volumen mensual
+                <label className="check-row compact-row">
                   <input
-                    type="text"
-                    inputMode="numeric"
-                    value={consumoMensual}
+                    type="checkbox"
+                    checked={solicitar.seguroHogar}
                     onChange={(e) =>
-                      setConsumoMensual(formatInputAmount(e.target.value))
+                      setSolicitar({
+                        ...solicitar,
+                        seguroHogar: e.target.checked,
+                      })
                     }
-                    placeholder="Ej: 850.000"
                   />
-                  <small>Cada $10.000 = 1 punto</small>
+                  <span>Seguro Hogar</span>
+                  <strong>100 pts</strong>
                 </label>
               </div>
             </div>
-          </div>
+
+            <div className="macro-section">
+              <div className="section-family">Uso</div>
+
+              <div className="usage-grid">
+                <div className="goal-card compact-goal">
+                  <div className="goal-header">
+                    <div>
+                      <h3>Ahorrar e invertir</h3>
+                    </div>
+                    <strong>Tope 80 pts diarios</strong>
+                  </div>
+
+                  <p className="goal-copy">
+                    Saldo vista, plazo fijo y FCI. Cargar monto total
+                    pesificado.
+                  </p>
+
+                  <label className="money-input">
+                    Volumen diario
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={ahorroPesificado}
+                      onChange={(e) =>
+                        setAhorroPesificado(formatInputAmount(e.target.value))
+                      }
+                      placeholder="Ej: 8.000.000"
+                    />
+                    <small>Cada $100.000 = 1 punto · Tope 80 pts diarios</small>
+                  </label>
+
+                  <label className="money-input">
+                    Días hábiles del mes
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={diasHabilesAhorro}
+                      onChange={(e) =>
+                        setDiasHabilesAhorro(
+                          normalizeBusinessDays(e.target.value)
+                        )
+                      }
+                      placeholder="Ej: 5"
+                    />
+                    <small>Tope 25 días hábiles</small>
+                  </label>
+                </div>
+
+                <div className="goal-card compact-goal">
+                  <div className="goal-header">
+                    <div>
+                      <h3>Comprar y pagar</h3>
+                    </div>
+                    <strong>Sin tope</strong>
+                  </div>
+
+                  <p className="goal-copy">
+                    TC, TD, PCT, débitos, servicios y recargas.
+                  </p>
+
+                  <label className="money-input">
+                    Volumen mensual
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={consumoMensual}
+                      onChange={(e) =>
+                        setConsumoMensual(formatInputAmount(e.target.value))
+                      }
+                      placeholder="Ej: 850.000"
+                    />
+                    <small>Cada $10.000 = 1 punto</small>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside className="result-panel compact-result-panel">
+            <div className="levels-card featured-levels">
+              <h3>Progresión de niveles</h3>
+
+              {LEVELS.map((level) => (
+                <div
+                  key={level.id}
+                  className={`level-row ${
+                    nivelActual.id === level.id ? "active" : ""
+                  }`}
+                >
+                  <span>{level.name}</span>
+                  <strong>{level.range}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div className="pma-card">
+              <span>Acción sugerida</span>
+              <h3>{pma.title}</h3>
+              <div className="pma-meta">{pma.meta}</div>
+              <p>{pma.action}</p>
+            </div>
+
+            <div className="rewards-card">
+              <span>Recompensas por nivel</span>
+              <h3>Consultá los beneficios disponibles</h3>
+              <p>
+                Accedé al detalle actualizado de recompensas, beneficios y
+                condiciones por nivel.
+              </p>
+              <a href={REWARDS_URL} target="_blank" rel="noreferrer">
+                Ver recompensas
+              </a>
+            </div>
+          </aside>
         </section>
+      )}
 
-        <aside className="result-panel compact-result-panel">
-          <div className="levels-card featured-levels">
-            <h3>Progresión de niveles</h3>
-
-            {LEVELS.map((level) => (
-              <div
-                key={level.id}
-                className={`level-row ${
-                  nivelActual.id === level.id ? "active" : ""
-                }`}
-              >
-                <span>{level.name}</span>
-                <strong>{level.range}</strong>
+      {activeTab === "ahorros" && (
+        <section className="savings-layout">
+          <section className="calculator-panel savings-panel">
+            <div className="savings-topbar">
+              <div className="savings-level-control">
+                <label>Nivel para simular</label>
+                <select
+                  value={savingsLevelMode}
+                  onChange={(e) => setSavingsLevelMode(e.target.value)}
+                >
+                  <option value="calculado">
+                    Usar nivel calculado ({nivelActual.name})
+                  </option>
+                  <option value="1">Nivel 1</option>
+                  <option value="2">Nivel 2</option>
+                  <option value="3">Nivel 3</option>
+                </select>
               </div>
-            ))}
-          </div>
 
-          <div className="pma-card">
-            <span>Acción sugerida</span>
-            <h3>{pma.title}</h3>
-            <div className="pma-meta">{pma.meta}</div>
-            <p>{pma.action}</p>
-          </div>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={resetSavingsCalculator}
+              >
+                Reiniciar
+              </button>
+            </div>
 
-          <div className="rewards-card">
-            <span>Recompensas por nivel</span>
-            <h3>Consultá los beneficios disponibles</h3>
-            <p>
-              Accedé al detalle actualizado de recompensas, beneficios y
-              condiciones por nivel.
-            </p>
-            <a href={REWARDS_URL} target="_blank" rel="noreferrer">
-              Ver recompensas
-            </a>
-          </div>
-        </aside>
-      </section>
+            <div className="savings-hero-simple">
+              <div className="total-saving-hero main-green-card">
+                <span>Ahorro total estimado</span>
+                <AnimatedMoney value={totalEstimatedSaving} />
+
+                <div className="green-metrics single-metric">
+                  <div>
+                    <small>Consumo total estimado</small>
+                    <b>{formatMoney(totalEstimatedConsumption)}</b>
+                  </div>
+                </div>
+              </div>
+
+              <div className="savings-copy-card">
+                <span>{simulatedSavingsLevel.name}</span>
+                <h2>Elegí los rubros y simulá tu ahorro</h2>
+                <p>
+                  Seleccioná beneficios, cargá consumos y visualizá el impacto
+                  económico acumulado.
+                </p>
+              </div>
+            </div>
+
+            <div className="savings-benefit-selector compact-savings-list">
+              {availableSavingsBenefits.map((benefit) => {
+                const levelConfig = benefit.levels[simulatedSavingsLevel.id];
+                const item = selectedSavings[benefit.id] || {
+                  enabled: false,
+                  consumption: "",
+                };
+
+                const calculation = getSavingValue(
+                  benefit,
+                  simulatedSavingsLevel.id,
+                  item
+                );
+
+                return (
+                  <div
+                    key={benefit.id}
+                    className={`saving-row ${item.enabled ? "active" : ""}`}
+                  >
+                    <label className="saving-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(item.enabled)}
+                        onChange={() => toggleSavingBenefit(benefit)}
+                      />
+
+                      <div>
+                        <strong>{benefit.name}</strong>
+                        <small>
+                          {levelConfig.cap === null
+                            ? "30% · Sin tope"
+                            : `30% · Tope ${formatMoney(levelConfig.cap)}`}
+                        </small>
+                      </div>
+                    </label>
+
+                    <div className="saving-inputs single-input">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={item.consumption || ""}
+                        onChange={(e) =>
+                          updateSavingItem(
+                            benefit,
+                            formatInputAmount(e.target.value)
+                          )
+                        }
+                        placeholder="Consumo estimado"
+                        disabled={!item.enabled}
+                      />
+                    </div>
+
+                    <div className="saving-row-result">
+                      <span>Ahorro</span>
+                      <strong>{formatMoney(calculation.finalSaving)}</strong>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {availableSavingsBenefits.length === 0 && (
+              <div className="empty-savings-state">
+                Este nivel no tiene beneficios de ahorro calculables para
+                simular.
+              </div>
+            )}
+          </section>
+
+          <aside className="result-panel compact-result-panel">
+            <div className="levels-card featured-levels">
+              <h3>Nivel aplicado</h3>
+
+              {LEVELS.map((level) => (
+                <div
+                  key={level.id}
+                  className={`level-row ${
+                    simulatedSavingsLevel.id === level.id ? "active" : ""
+                  }`}
+                >
+                  <span>{level.name}</span>
+                  <strong>{level.range}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div className="rewards-card">
+              <h3>Más nivel, más ahorro potencial</h3>
+              <p>
+                La simulación permite comparar escenarios y transformar los
+                beneficios en una propuesta concreta de valor.
+              </p>
+            </div>
+          </aside>
+        </section>
+      )}
     </main>
   );
 }
