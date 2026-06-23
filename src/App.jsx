@@ -5,25 +5,25 @@ const LEVELS = [
   {
     id: 1,
     name: "Nivel 1",
-    range: "0 - 299 pts",
+    range: "0 - 500 pts",
     min: 0,
-    max: 299,
+    max: 500,
     description: "Nivel de entrada al programa.",
   },
   {
     id: 2,
     name: "Nivel 2",
-    range: "300 - 899 pts",
-    min: 300,
-    max: 899,
+    range: "500 - 1499 pts",
+    min: 500,
+    max: 1499,
     description: "Acceso a mejores recompensas y beneficios diferenciales.",
   },
   {
     id: 3,
     name: "Nivel 3",
-    range: "900 - 1999 pts",
-    min: 900,
-    max: 1999,
+    range: "1500 - 2999 pts",
+    min: 1500,
+    max: 2999,
     description:
       "Máximo nivel de beneficios, experiencias y condiciones preferenciales.",
   },
@@ -341,8 +341,8 @@ function App() {
     puntosMantener + puntosSolicitar + puntosAhorro + puntosConsumo;
 
   const nivelActual = useMemo(() => {
-    if (totalPuntos >= 900) return LEVELS[2];
-    if (totalPuntos >= 300) return LEVELS[1];
+    if (totalPuntos >= 1500) return LEVELS[2];
+    if (totalPuntos >= 500) return LEVELS[1];
     return LEVELS[0];
   }, [totalPuntos]);
 
@@ -352,13 +352,13 @@ function App() {
   }, [savingsLevelMode, nivelActual]);
 
   const proximoNivel = useMemo(() => {
-    if (totalPuntos < 300) return LEVELS[1];
-    if (totalPuntos < 900) return LEVELS[2];
+    if (totalPuntos < 500) return LEVELS[1];
+    if (totalPuntos < 1500) return LEVELS[2];
     return null;
   }, [totalPuntos]);
 
   const puntosFaltantes = proximoNivel ? proximoNivel.min - totalPuntos : 0;
-  const progresoNivel3 = Math.min((totalPuntos / 900) * 100, 100);
+  const progresoNivel3 = Math.min((totalPuntos / 1500) * 100, 100);
   const mantenerCompletado = puntosMantener >= MANTENER_CAP;
   const ahorroCompletado =
     puntosAhorroDiarios >= AHORRO_DAILY_CAP &&
