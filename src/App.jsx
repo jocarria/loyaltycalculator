@@ -31,8 +31,8 @@ const LEVELS = [
 
 const MONEY_STEP_AHORRO = 100000;
 const MONEY_STEP_CONSUMO = 10000;
-const AHORRO_DAILY_CAP = 80;
-const DIAS_HABILES_CAP = 25;
+const AHORRO_DAILY_CAP = 90;
+const DIAS_HABILES_CAP = 31;
 const MANTENER_CAP = 500;
 const PUNTOS_ALTA_TARJETA = 50;
 
@@ -494,7 +494,7 @@ function App() {
           priority: 1,
           action: `El cliente puede acercarse al próximo nivel incrementando aproximadamente ${formatMoney(
             montoNecesario
-          )} de volumen diario en saldo vista, plazo fijo o FCI. Esta meta suma hasta 80 puntos diarios y se multiplica por los días hábiles cargados.`,
+          )} de volumen diario en saldo vista, plazo fijo o FCI. Esta meta suma hasta 90 puntos diarios y se multiplica por los días del mes cargados.`,
         });
       }
 
@@ -502,7 +502,7 @@ function App() {
         addCandidate({
           meta: "Ahorrar e invertir",
           title: "Activar el hábito de ahorro e inversión",
-          points: Math.min(80, puntosFaltantes),
+          points: Math.min(AHORRO_DAILY_CAP, puntosFaltantes),
           priority: 2,
           action:
             "El cliente todavía no registra volumen en ahorro o inversión. Una buena acción comercial es proponerle comenzar con saldo vista, plazo fijo o FCI para sumar puntos diarios durante el mes.",
@@ -521,10 +521,10 @@ function App() {
 
         addCandidate({
           meta: "Ahorrar e invertir",
-          title: "Sostener el saldo más días hábiles",
+          title: "Sostener el saldo más días del mes",
           points: puntosPorDiasAdicionales,
           priority: 1,
-          action: `El cliente ya alcanzó el tope diario de 80 puntos. La oportunidad es sostener ese volumen por más días hábiles: con ${diasNecesarios} día/s adicional/es podría sumar hasta ${formatNumber(
+          action: `El cliente ya alcanzó el tope diario de 90 puntos. La oportunidad es sostener ese volumen por más días del mes: con ${diasNecesarios} día/s adicional/es podría sumar hasta ${formatNumber(
             puntosPorDiasAdicionales
           )} puntos más.`,
         });
@@ -547,7 +547,7 @@ function App() {
           priority: 2,
           action: `El cliente ya tiene volumen financiero, pero aún puede mejorar su puntaje diario. Si incrementa saldo vista o inversiones, puede sumar hasta ${formatNumber(
             puntosSugeridos
-          )} puntos adicionales considerando los días hábiles cargados.`,
+          )} puntos adicionales considerando los días del mes cargados.`,
         });
       }
     }
@@ -1014,7 +1014,7 @@ function App() {
                     <div>
                       <h3>Ahorrar e invertir</h3>
                     </div>
-                    <strong>Tope 80 pts diarios</strong>
+                    <strong>Tope 90 pts diarios</strong>
                   </div>
 
                   <p className="goal-copy">
@@ -1031,13 +1031,13 @@ function App() {
                       onChange={(e) =>
                         setAhorroPesificado(formatInputAmount(e.target.value))
                       }
-                      placeholder="Ej: 8.000.000"
+                      placeholder="Ej: 9.000.000"
                     />
-                    <small>Cada $100.000 = 1 punto · Tope 80 pts diarios</small>
+                    <small>Cada $100.000 = 1 punto · Tope 90 pts diarios</small>
                   </label>
 
                   <label className="money-input">
-                    Días hábiles del mes
+                    Días del mes
                     <input
                       type="text"
                       inputMode="numeric"
@@ -1047,9 +1047,9 @@ function App() {
                           normalizeBusinessDays(e.target.value)
                         )
                       }
-                      placeholder="Ej: 5"
+                      placeholder="Ej: 31"
                     />
-                    <small>Tope 25 días hábiles</small>
+                    <small>Tope 31 días del mes</small>
                   </label>
                 </div>
 
