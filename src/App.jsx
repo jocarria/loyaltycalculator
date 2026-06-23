@@ -113,6 +113,21 @@ const SAVINGS_BENEFITS = [
   },
 ];
 
+const LEVEL_3_INFO_BENEFITS = [
+  {
+    id: "plazo-fijo",
+    title: "Plazo Fijo",
+    icon: "📈",
+    text: "Activá el nivel más alto para tu Plazo Fijo. Accedé a una tasa superadora a través de los canales digitales.",
+  },
+  {
+    id: "prestamos",
+    title: "Préstamos",
+    icon: "💳",
+    text: "Préstamos Personales con tasa personalizada y especial.",
+  },
+];
+
 const roundMoney = (value) => {
   return Math.round(Math.max(0, Number(value) || 0));
 };
@@ -1218,6 +1233,21 @@ function App() {
                 );
               })}
             </div>
+
+            {simulatedSavingsLevel.id === 3 && (
+              <div className="level-three-info-benefits">
+                {LEVEL_3_INFO_BENEFITS.map((benefit) => (
+                  <article key={benefit.id} className="level-three-info-benefit">
+                    <div className="level-three-info-icon">{benefit.icon}</div>
+
+                    <div>
+                      <h3>{benefit.title}</h3>
+                      <p>{benefit.text}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
 
             {availableSavingsBenefits.length === 0 && (
               <div className="empty-savings-state">

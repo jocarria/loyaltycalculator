@@ -1068,6 +1068,58 @@ button {
   color: #8a96aa;
 }
 
+/* Beneficios informativos Nivel 3: Plazo Fijo y Préstamos */
+
+.level-three-info-benefits {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.level-three-info-benefit {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at top right, rgba(52, 93, 180, 0.12), transparent 42%),
+    rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(24, 58, 132, 0.13);
+  box-shadow: 0 14px 32px rgba(33, 52, 92, 0.08);
+}
+
+.level-three-info-icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: #15306c;
+  background: rgba(234, 240, 252, 0.9);
+  border: 1px solid rgba(24, 58, 132, 0.12);
+  font-size: 25px;
+}
+
+.level-three-info-benefit h3 {
+  margin: 0 0 5px;
+  color: #15306c;
+  font-size: 21px;
+  line-height: 1.05;
+  letter-spacing: -0.6px;
+}
+
+.level-three-info-benefit p {
+  margin: 0;
+  max-width: 760px;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 800;
+}
+
 .dopamine-card {
   border-color: rgba(20, 163, 79, 0.25);
   background:
@@ -1242,7 +1294,19 @@ button {
   .total-saving-hero {
     padding: 18px 20px;
   }
-}/* Ajuste más chico número principal de ahorro */
+
+  .level-three-info-benefit {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .level-three-info-icon {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* Ajuste más chico número principal de ahorro */
 
 .casino-money {
   gap: 12px;
