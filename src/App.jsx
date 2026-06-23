@@ -33,7 +33,7 @@ const MONEY_STEP_AHORRO = 100000;
 const MONEY_STEP_CONSUMO = 10000;
 const AHORRO_DAILY_CAP = 90;
 const DIAS_HABILES_CAP = 31;
-const MANTENER_CAP = 500;
+const MANTENER_CAP = 410;
 const PUNTOS_ALTA_TARJETA = 50;
 
 const REWARDS_URL = "https://www.macro.com.ar/cadapasocuenta";
@@ -276,6 +276,7 @@ function App() {
   });
 
   const [solicitar, setSolicitar] = useState({
+    clienteSelecta: false,
     altaSueldo: false,
     altaTarjetaCantidad: 0,
     seguroHogar: false,
@@ -302,10 +303,10 @@ function App() {
   );
 
   const puntosMantener = useMemo(() => {
-    const clienteSelecta = mantener.clienteSelecta ? 25 : 0;
+    const clienteSelecta = mantener.clienteSelecta ? 10 : 0;
     const sueldo = mantener.sueldo ? 100 : 0;
     const prestamos = clampCount(mantener.prestamos) * 25;
-    const debitos = clampCount(mantener.debitos) * 25;
+    const debitos = clampCount(mantener.debitos) * 10;
     const seguros = clampCount(mantener.seguros) * 25;
 
     return Math.min(
@@ -316,6 +317,7 @@ function App() {
 
   const puntosSolicitar = useMemo(() => {
     return (
+      (solicitar.clienteSelecta ? 100 : 0) +
       (solicitar.altaSueldo ? 200 : 0) +
       altaTarjetaCantidad * PUNTOS_ALTA_TARJETA +
       (solicitar.seguroHogar ? 100 : 0)
@@ -556,10 +558,21 @@ function App() {
       addCandidate({
         meta: "Mantener tus productos",
         title: "Regularizar condición Selecta",
-        points: 25,
+        points: 10,
         priority: 5,
         action:
-          "Validar que el cliente cuente con Servicio Macro Selecta activo para sumar 25 puntos.",
+          "Validar que el cliente cuente con Servicio Macro Selecta activo para sumar 10 puntos.",
+      });
+    }
+
+    if (!solicitar.clienteSelecta) {
+      addCandidate({
+        meta: "Solicitar productos",
+        title: "Alta de Cliente Macro Selecta",
+        points: 100,
+        priority: 2,
+        action:
+          "Recomendar el alta como Cliente Macro Selecta. Es una acción relevante porque suma 100 puntos en el mes.",
       });
     }
 
@@ -601,10 +614,10 @@ function App() {
       addCandidate({
         meta: "Mantener tus productos",
         title: "Adherir débitos automáticos",
-        points: 25,
+        points: 10,
         priority: 4,
         action:
-          "Recomendar adhesión de débitos automáticos. Cada débito suma 25 puntos, con tope de 5.",
+          "Recomendar adhesión de débitos automáticos. Cada débito suma 10 puntos, con tope de 5.",
       });
     }
 
@@ -690,6 +703,7 @@ function App() {
     });
 
     setSolicitar({
+      clienteSelecta: false,
       altaSueldo: false,
       altaTarjetaCantidad: 0,
       seguroHogar: false,
@@ -853,7 +867,7 @@ function App() {
                     }
                   />
                   <span>Cliente Macro Selecta</span>
-                  <strong>25 pts</strong>
+                  <strong>10 pts</strong>
                 </label>
 
                 <label className="check-row compact-row">
@@ -898,7 +912,7 @@ function App() {
                         })
                       }
                     />
-                    <small>25 pts c/u · Tope 5</small>
+                    <small>10 pts c/u · Tope 5</small>
                   </label>
 
                   <label>
@@ -926,6 +940,21 @@ function App() {
                   </div>
                   <strong>Altas del mes</strong>
                 </div>
+
+                <label className="check-row compact-row">
+                  <input
+                    type="checkbox"
+                    checked={solicitar.clienteSelecta}
+                    onChange={(e) =>
+                      setSolicitar({
+                        ...solicitar,
+                        clienteSelecta: e.target.checked,
+                      })
+                    }
+                  />
+                  <span>Cliente Macro Selecta</span>
+                  <strong>100 pts</strong>
+                </label>
 
                 <label className="check-row compact-row">
                   <input
