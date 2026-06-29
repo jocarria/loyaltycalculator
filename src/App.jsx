@@ -280,6 +280,7 @@ function App() {
     altaSueldo: false,
     altaTarjetaCantidad: 0,
     seguroHogar: false,
+    seguroAutomotor: false,
   });
 
   const [ahorroPesificado, setAhorroPesificado] = useState("");
@@ -320,7 +321,8 @@ function App() {
       (solicitar.clienteSelecta ? 100 : 0) +
       (solicitar.altaSueldo ? 200 : 0) +
       altaTarjetaCantidad * PUNTOS_ALTA_TARJETA +
-      (solicitar.seguroHogar ? 100 : 0)
+      (solicitar.seguroHogar ? 100 : 0) +
+      (solicitar.seguroAutomotor ? 100 : 0)
     );
   }, [solicitar, altaTarjetaCantidad]);
 
@@ -598,6 +600,17 @@ function App() {
       });
     }
 
+    if (!solicitar.seguroAutomotor) {
+      addCandidate({
+        meta: "Solicitar productos",
+        title: "Alta de Seguro automotor",
+        points: 100,
+        priority: 3,
+        action:
+          "Ofrecer Seguro automotor si el cliente aún no lo tiene. Suma 100 puntos y puede acelerar el salto de nivel.",
+      });
+    }
+
     if (altaTarjetaCantidad === 0) {
       addCandidate({
         meta: "Solicitar productos",
@@ -707,6 +720,7 @@ function App() {
       altaSueldo: false,
       altaTarjetaCantidad: 0,
       seguroHogar: false,
+      seguroAutomotor: false,
     });
 
     setAhorroPesificado("");
@@ -1029,6 +1043,21 @@ function App() {
                     }
                   />
                   <span>Seguro Hogar</span>
+                  <strong>100 pts</strong>
+                </label>
+
+                <label className="check-row compact-row">
+                  <input
+                    type="checkbox"
+                    checked={solicitar.seguroAutomotor}
+                    onChange={(e) =>
+                      setSolicitar({
+                        ...solicitar,
+                        seguroAutomotor: e.target.checked,
+                      })
+                    }
+                  />
+                  <span>Seguro automotor</span>
                   <strong>100 pts</strong>
                 </label>
               </div>
